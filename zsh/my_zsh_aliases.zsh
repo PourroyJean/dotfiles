@@ -2,19 +2,19 @@
 ############# GENERAL ################
 ######################################
 
-alias ls='ls --color=auto'
-alias lrt='ls -lrt'               # sort by date
-alias l.='ls -d .* --color=auto'  # ls only .file
+alias lrt='command \ls --color=auto -lrt'  # sort by date
+alias l.='command ls --color=auto -d -- .*'  # show dotfiles
 alias mv='mv -i'
 alias rm='rm -i'
 
 alias emacs='emacs -nw'       #emacs no graphics
 alias tree='tree -L 2'
+alias lstree='eza --tree'
 if (( $+commands[gdu-go] )); then
     alias gdu='gdu-go'
 fi
 
-alias cdd='cd `ls -dt */ | head -1`'              # cd the latest directory created
+alias cdd='cd `command \ls -dt */ | head -1`'     # cd the latest directory created
 alias cdt='cd ~/TOOLS/'                           # cd the tools directory
 alias CDD='cd ${DF_ROOT_PATH}/'                   # cd ditfile directory
 
@@ -70,7 +70,7 @@ cd() {
     if [ -f "$1" ]; then
         cd "$(dirname "$1")"
     else
-        builtin cd "$@" && echo -n "  --> " && mypwd && ls --color=auto; 
+        builtin cd "$@" && echo -n "  --> " && mypwd && command \ls --color=auto;
     fi
 }
 
@@ -210,21 +210,20 @@ alias WHO='echo -e "\n  \e[97m██      ██  ████████▄▄
 
 # User specific aliases and functions
 
-#GREP find in file : GREP . string
-GREP () {
-        if [[ $# -lt 2 ]]; then
-            echo "usage: GREP <dir> <pattern> [params]"
-            return 1
-        fi
-        local target_dir="$1"
-        shift
+alias GREP='rg'
 
-        command grep --color=always -nRHIi --no-messages "${@}" "$target_dir" | column -t -s ":"
-}
+# FIND() {
+#     find "$1" -iname "*$2*" | GREP_COLOR='1;31' grep --color=always -i "$2"
+# }
 
-#FIND find filename : FIND . filename
+# FIND <pattern>
 FIND() {
-    find "$1" -iname "*$2*" | GREP_COLOR='1;31' grep --color=always -i "$2"
+    if (( $# != 1 )); then
+        print -u2 -- 'Usage: FIND <pattern>'
+        return 1
+    fi
+
+    command fd -HI -ig -- "*$1*"
 }
 
 
@@ -252,9 +251,9 @@ LS ()
         du -sh "$1";
     else
         if [[ "$1" =~ ^[0-9]+$ ]]; then
-            ls --color=auto -h -lS | head -n "$1";
+            command \ls --color=auto -h -lS | head -n "$1";
         else
-            ls --color=auto -h -lS | head -n 11;
+            command \ls --color=auto -h -lS | head -n 11;
         fi;
     fi
 }
@@ -288,7 +287,7 @@ CHMOD() {
     fi
 
     for file_pattern in "$@"; do
-        files=$(ls -tp $file_pattern 2>/dev/null)
+        files=$(command \ls -tp $file_pattern 2>/dev/null)
         
         if [ -z "$files" ]; then
             echo "No files found matching pattern: $file_pattern"

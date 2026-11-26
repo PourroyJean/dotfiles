@@ -94,9 +94,11 @@ export FZF_CTRL_R_OPTS="\
 # FZF - CTRL+T option : preview with bat
 export FZF_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always {} | head -500'"
 
-# This should be done by fzf install directly in the ~.zshrc file
-# eval "$(fzf)"
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+if [[ -r ~/.fzf.zsh ]]; then
+    source ~/.fzf.zsh
+elif (( $+commands[fzf] )); then
+    source <(command fzf --zsh 2>/dev/null)
+fi
 
 if [[ -r "$ZSH_CUSTOM/plugins/pure/prompt_pure_setup" ]]; then
     fpath=("$ZSH_CUSTOM/plugins/pure" "${fpath[@]}")
@@ -105,4 +107,13 @@ if [[ -r "$ZSH_CUSTOM/plugins/pure/prompt_pure_setup" ]]; then
     prompt pure
 fi
 
+if [[ -o interactive && -t 0 && -t 1 && ${DOTFILES_PERSONAL_TERMINAL:-} == 1 ]]; then
+    if (( $+commands[eza] )); then
+        alias ls='eza --group-directories-first'
+    fi
 
+    if [[ ${TERM_PROGRAM:-} == iTerm.app && -r /Applications/iTerm.app/Contents/Resources/iterm2_shell_integration.zsh ]]; then
+        source /Applications/iTerm.app/Contents/Resources/iterm2_shell_integration.zsh
+    fi
+fi
+unset DOTFILES_PERSONAL_TERMINAL
