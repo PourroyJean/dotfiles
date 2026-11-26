@@ -1,6 +1,5 @@
 
 export ZSH_CUSTOM="${DF_ROOT_PATH}/zsh"     # Will automatically source all .zsh file in this folder : aliases for example... TODO c'est faux ?
-export ZSH=${DF_ROOT_PATH}/OhMyZsh          # Path to your Oh My Zsh installation installed with ZSH=$DF_ROOT_PATH/OhMyZsh sh install_ohmyzsh.sh
 
 export PATH=$HOME/bin:/usr/local/bin:$PATH          # If you come from bash you might have to change your $PATH.
 export DF_PATH_TO_UTILS="${DF_ROOT_PATH}/utils"     # utils contains slurm partition settings, gpu env module...
@@ -58,7 +57,6 @@ bindkey -e                  # This sets up 'emacs' style line editing.
 # prompt pure                                 # DL dans plugins. Voir https://github.com/sindresorhus/pure
 # prompt_newline=$(echo -n "\u200B")        # I prefer a one liner version, not sure after all
 
-# Path to your oh-my-zsh installation.
 zstyle ':omz:update' mode disabled          # Disable automatic updates
 DISABLE_MAGIC_FUNCTIONS="true"              # Pasting URLs and other text is messed up.
 ENABLE_CORRECTION="true"                    # Enable command auto-correction.
@@ -67,7 +65,16 @@ ENABLE_CORRECTION="true"                    # Enable command auto-correction.
 # source this before fzfc
 # plugins=(zsh-autosuggestions zsh-syntax-highlighting colored-man-pages)
 plugins=()
-source $ZSH/oh-my-zsh.sh
+if [[ -z ${ZSH:-} ]]; then
+    if [[ -r "$DF_ROOT_PATH/OhMyZsh/oh-my-zsh.sh" ]]; then
+        export ZSH="$DF_ROOT_PATH/OhMyZsh"
+    elif [[ -r "$HOME/.oh-my-zsh/oh-my-zsh.sh" ]]; then
+        export ZSH="$HOME/.oh-my-zsh"
+    fi
+fi
+if [[ -n ${ZSH:-} && -r "$ZSH/oh-my-zsh.sh" ]]; then
+    source "$ZSH/oh-my-zsh.sh"
+fi
 
 
 ################################################     FZF     ############################################
@@ -91,6 +98,11 @@ export FZF_CTRL_T_OPTS="--preview 'bat --style=numbers --color=always {} | head 
 # eval "$(fzf)"
 [ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
 
-# export PS1='%1~%# '
+if [[ -r "$ZSH_CUSTOM/plugins/pure/prompt_pure_setup" ]]; then
+    fpath=("$ZSH_CUSTOM/plugins/pure" "${fpath[@]}")
+    autoload -Uz promptinit
+    promptinit
+    prompt pure
+fi
 
 

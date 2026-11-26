@@ -10,6 +10,9 @@ alias rm='rm -i'
 
 alias emacs='emacs -nw'       #emacs no graphics
 alias tree='tree -L 2'
+if (( $+commands[gdu-go] )); then
+    alias gdu='gdu-go'
+fi
 
 alias cdd='cd `ls -dt */ | head -1`'              # cd the latest directory created
 alias cdt='cd ~/TOOLS/'                           # cd the tools directory
@@ -21,7 +24,9 @@ alias rm='rm -i'
 alias cp='cp -i'
 alias mv='mv -i'
 alias cp='cp -i'
-alias cat='bat -pp'
+if (( $+commands[bat] )); then
+    alias cat='bat -pp'
+fi
 
 FIND_LIB() {
     local toolname="$1"
@@ -70,11 +75,24 @@ cd() {
 }
 
 
-#Print the content of the last created file (and its name) in the current directory, sorry for the alias name...
-#            --  list only file - latest file -  cat with filename -- 
-alias caca='ls -tp | grep -v /  | head -1     | xargs tail -v -n +1'
-# same but keep track of the file
-alias CACA='ls -tp | grep -v / | head -1 | xargs tail -f -v -n +1'
+# Print the most recently modified file in the current directory.
+_tail_latest_file() {
+    local -a files
+    files=(./*(.Nom[1]))
+    if (( ! ${#files[@]} )); then
+        print -u2 -- "No regular files found in the current directory."
+        return 1
+    fi
+    command tail "$@" -v -n +1 "${files[1]}"
+}
+
+caca() {
+    _tail_latest_file
+}
+
+CACA() {
+    _tail_latest_file -f
+}
 
 # top but only for me
 alias TOP="top -u $(whoami)"
@@ -211,12 +229,21 @@ FIND() {
 
 
 #Look for $1 in all the man pages available on the system
-MAN (){
-  IFS=':' read -r -a array <<< $(manpath)
-  for element in "${array[@]}"
-  do
-    grep -rlIi $1 $element
-  done
+MAN() {
+    if (( $# != 1 )); then
+        print -u2 -- "Usage: MAN <pattern>"
+        return 1
+    fi
+
+    local man_paths
+    local -a man_dirs
+    man_paths=$(manpath) || return
+    man_dirs=(${(s/:/)man_paths})
+    if (( ! ${#man_dirs[@]} )); then
+        print -u2 -- "No manual directories found."
+        return 1
+    fi
+    command grep -rlIi -- "$1" "${man_dirs[@]}"
 }
 
 LS ()

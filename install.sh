@@ -9,23 +9,21 @@ CFG_EMACS_PATH="$HOME/.emacs"
 CFG_TMUX_PATH="$HOME/.tmux.conf"
 
 # Initialization of install flags
-declare -A is_installed=(
-    [FZF]=false
-    [TREE]=false
-    [EMACS]=false
-    [TMUX]=false
-    [GDU]=false
-    [HELLO]=false
-    [XTHI]=false
-    [BAT]=false
-)
+installed_FZF=false
+installed_TREE=false
+installed_EMACS=false
+installed_TMUX=false
+installed_GDU=false
+installed_HELLO=false
+installed_XTHI=false
+installed_BAT=false
 
 install_fzf() {
     echo "[FZF] Starting installation of fzf..."
     if ! command -v fzf &>/dev/null; then
         if git clone --depth 1 https://github.com/junegunn/fzf.git "$HOME/.fzf" >/dev/null 2>&1; then
             if "$HOME/.fzf/install" --key-bindings --completion --update-rc >/dev/null 2>&1; then
-                is_installed[FZF]=true
+                installed_FZF=true
                 echo "  ~ FZF installation completed successfully."
             else
                 echo "  ~ An error occurred during the fzf installation script execution."
@@ -35,7 +33,7 @@ install_fzf() {
         fi
     else
         echo "  ~ FZF is already installed."
-        is_installed[FZF]=true
+        installed_FZF=true
     fi
 }
 
@@ -45,7 +43,7 @@ install_tree() {
     echo "[TREE] Starting installation of tree..."
     if command -v tree &>/dev/null; then
         echo "  ~ Tree is already installed."
-        is_installed[TREE]=true
+        installed_TREE=true
         return
     fi
 
@@ -69,7 +67,7 @@ install_tree() {
         popd >/dev/null
         return
     }
-    mkdir -p "$HOME/.local/bin" && cp tree "$HOME/.local/bin/" && is_installed[TREE]=true
+    mkdir -p "$HOME/.local/bin" && cp tree "$HOME/.local/bin/" && installed_TREE=true
     echo "  ~ Tree installation completed successfully."
     popd >/dev/null
     popd >/dev/null
@@ -81,13 +79,13 @@ customize_emacs() {
     echo " [EMACS] Starting customization of Emacs configuration..."
     if ! command -v emacs &>/dev/null; then
         echo "  ~ Emacs is not installed."
-        is_installed[EMACS]=false
+        installed_EMACS=false
         return
     fi
 
     if [ ! -f "$DF_ROOT_PATH/emacs_custom" ]; then
         echo "  ~ Custom Emacs configuration file does not exist at $DF_ROOT_PATH/emacs_custom."
-        is_installed[EMACS]=false
+        installed_EMACS=false
         return
     fi
 
@@ -96,7 +94,7 @@ customize_emacs() {
         echo "  ~ Existing Emacs configuration backed up as ${CFG_EMACS_PATH}.old."
     fi
 
-    ln -s "$DF_ROOT_PATH/emacs_custom" "$CFG_EMACS_PATH" && is_installed[EMACS]=true
+    ln -s "$DF_ROOT_PATH/emacs_custom" "$CFG_EMACS_PATH" && installed_EMACS=true
     echo "  ~ Emacs configuration successfully customized."
 }
 
@@ -104,7 +102,7 @@ customize_emacs() {
 customize_tmux() {
     if command -v tmux &>/dev/null && [ -f "$DF_ROOT_PATH/tmux.conf_custom" ]; then
         [ -f "$CFG_TMUX_PATH" ] && mv "$CFG_TMUX_PATH" "${CFG_TMUX_PATH}.old"
-        ln -s "$DF_ROOT_PATH/tmux.conf_custom" "$CFG_TMUX_PATH" && is_installed[TMUX]=true
+        ln -s "$DF_ROOT_PATH/tmux.conf_custom" "$CFG_TMUX_PATH" && installed_TMUX=true
     fi
 }
 
@@ -176,7 +174,7 @@ install_gdu() {
     echo "[GDU] Starting installation of gdu..."
     if command -v gdu &>/dev/null; then
         echo "  ~ gdu is already installed."
-        is_installed[GDU]=true
+        installed_GDU=true
         return
     fi
 
@@ -187,11 +185,11 @@ install_gdu() {
     if curl -L https://github.com/dundee/gdu/releases/latest/download/gdu_linux_amd64.tgz | tar xz &>/dev/null; then
         chmod +x gdu_linux_amd64
         mkdir -p "$HOME/.local/bin"
-        cp gdu_linux_amd64 "$HOME/.local/bin/gdu" &&         is_installed[GDU]=true
+        cp gdu_linux_amd64 "$HOME/.local/bin/gdu" &&         installed_GDU=true
         echo "  ~ gdu successfully installed."
     else
         echo "  ~ Failed to download or extract gdu. Please check your internet connection or the URL."
-        is_installed[GDU]=false
+        installed_GDU=false
     fi
     popd &>/dev/null
 }
@@ -200,7 +198,7 @@ install_xthi() {
     echo "[XTHI] Starting installation of xthi_mpi..."
     if command -v xthi_mpi &>/dev/null; then
         echo "  ~ xthi_mpi is already installed."
-        is_installed[XTHI]=true
+        installed_XTHI=true
         return
     fi
 
@@ -223,7 +221,7 @@ install_xthi() {
 
     mkdir -p "$HOME/.local/bin"
     cp xthi_mpi xthi_mpi_mp "$HOME/.local/bin/"
-    is_installed[XTHI]=true
+    installed_XTHI=true
     echo "  ~ xthi_mpi successfully compiled and installed."
 
     popd >/dev/null
@@ -234,7 +232,7 @@ install_hello() {
     echo "[HELLO] Starting installation of hello_jobstep..."
     if command -v hello_jobstep &>/dev/null; then
         echo "  ~ hello_jobstep is already installed."
-        is_installed[HELLO]=true
+        installed_HELLO=true
         return
     fi
 
@@ -265,7 +263,7 @@ install_hello() {
     mkdir -p "$HOME/.local/bin"
     cp hello_jobstep "$HOME/.local/bin/"
     make clean
-    is_installed[HELLO]=true
+    installed_HELLO=true
     echo "  ~ hello_jobstep successfully compiled and installed."
 
     popd >/dev/null
@@ -298,11 +296,11 @@ install_bat() {
         
         rm -rf "${TEMP_DIR}"  # Cleanup after successful installation
         echo "  ~ bat installation completed successfully."
-        is_installed[BAT]=true  # Assuming is_installed is previously declared and handled
+        installed_BAT=true
 
     else
         echo "  ~ bat is already installed."
-        is_installed[BAT]=true
+        installed_BAT=true
     fi
 }
 
@@ -325,9 +323,9 @@ customize_zshrc
 echo ""
 echo ""
 echo "+ Summary of the installation: "
-for key in "${!is_installed[@]}"; do
-    printf "   - %-10s %s\n" $key ${is_installed[$key]}
-
+for key in FZF TREE EMACS TMUX GDU HELLO XTHI BAT; do
+    status_var="installed_$key"
+    printf "   - %-10s %s\n" "$key" "${!status_var}"
 done
 
 echo "+ Please update: "

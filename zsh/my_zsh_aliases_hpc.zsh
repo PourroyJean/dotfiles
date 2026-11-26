@@ -19,37 +19,26 @@ alias sc='scancel -u $USER'
 # alias SB='echo "#SBATCH --account $SLURM_ACCOUNT"; echo "#SBATCH --partition $SLURM_PARTITION"; echo "#SBATCH --reservation $SLURM_RESERVATION"'
 
 
-# SB                              # This will print the SLURM information
-# SB my_script.sh                 # This will run "sbatch my_script.sh         --wait    + print the output file"
-# SB sbatch option my_script.sh   # This will run "sbatch my_script.sh options --wait    + print the output file"
+# SB                             # Print the Slurm configuration
+# SB my_script.sh                # Submit, wait, then print the latest file
+# SB --nodes=2 my_script.sh      # Pass options to sbatch
 SB() {
   if [ $# -eq 0 ]; then
-    # No arguments provided, print the SLURM information
     echo "#SBATCH --account $SLURM_ACCOUNT"
     echo "#SBATCH --partition $SLURM_PARTITION"
     echo "#SBATCH --reservation $SLURM_RESERVATION"
-  elif [ $# -gt 1 ]; then
-    # More than one argument provided
-    local args=("${@:1:$#-1}") # Get all arguments except the last one
-    local last_arg="${@: -1}"  # Get the last argument
-    # Run sbatch with the collected arguments and the --wait flag followed by the last argument
-    echo sbatch "${args[@]}" --wait "$last_arg"
-    sbatch "${args[@]}" --wait "$last_arg"
-    if [ $? -eq 0 ]; then
-      caca
-    else
-      echo "Error with the sbatch command"
-    fi
-
-  else
-    # Exactly one argument provided
-    sbatch --wait "$1"
-    if [ $? -eq 0 ]; then
-      caca
-    else
-      Echo "Error with the sbatch command"
-    fi
+    return
   fi
+
+  if [ $# -gt 1 ]; then
+    echo sbatch --wait "$@"
+  fi
+  sbatch --wait "$@" || {
+    local sbatch_status=$?
+    print -u2 -- "Error with the sbatch command (exit $sbatch_status)"
+    return "$sbatch_status"
+  }
+  caca
 }
 
 
